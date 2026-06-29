@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shift Calendar</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Oriya:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+    <style>
+        /* Light Theme (Default) */
+        :root {
+            --primary: #6750A4;
+            --on-primary: #FFFFFF;
+            --bg: #F4F5F7;
+            --surface: #FFFFFF;
+            --on-surface: #1C1B1F;
+            --outline: #CAC4D0;
+            --shadow: rgba(0,0,0,0.06);
+            
+            /* Shift Colors - Light */
+            --shift-a-bg: #E8F5E9; --shift-a-text: #2E7D32; --shift-a-light: rgba(46, 125, 50, 0.1);
+            --shift-b-bg: #E3F2FD; --shift-b-text: #1565C0; --shift-b-light: rgba(21, 101, 192, 0.1);
+            --shift-c-bg: #EDE7F6; --shift-c-text: #6200EA; --shift-c-light: rgba(98, 0, 234, 0.1);
+            --shift-off-bg: #FFEBEE; --shift-off-text: #D32F2F; --shift-off-light: rgba(211, 47, 47, 0.1);
+            
+            font-family: 'Google Sans', 'Noto Sans Oriya', sans-serif;
+        }
+
+        /* Dark Theme */
+        [data-theme="dark"] {
+            --bg: #121212;
+            --surface: #1E1E1E;
+            --on-surface: #E3E3E3;
+            --outline: #444;
+            --shadow: rgba(0,0,0,0.3);
+            
+            /* Shift Colors - Dark */
+            --shift-a-bg: #1B3320; --shift-a-text: #81C784; --shift-a-light: rgba(129, 199, 132, 0.2);
+            --shift-b-bg: #102A43; --shift-b-text: #64B5F6; --shift-b-light: rgba(100, 181, 246, 0.2);
+            --shift-c-bg: #22133D; --shift-c-text: #B388FF; --shift-c-light: rgba(179, 136, 255, 0.2);
+            --shift-off-bg: #3B1619; --shift-off-text: #E57373; --shift-off-light: rgba(229, 115, 115, 0.2);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--on-surface); transition: background-color 0.3s, color 0.3s; }
+
+        /* App Bar */
+        .app-bar {
+            background-color: var(--primary); color: var(--on-primary);
+            padding: 16px 24px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: sticky; top: 0; z-index: 50;
+        }
+
+        .menu-container { position: relative; }
+        .icon-btn-light {
+            background: transparent; border: none; color: var(--on-primary);
+            cursor: pointer; display: flex; align-items: center; padding: 8px; border-radius: 50%;
+        }
+        .icon-btn-light:hover { background: rgba(255,255,255,0.15); }
+        .app-title { font-size: 1.25rem; font-weight: 600; flex-grow: 1; margin-left: 16px; }
+
+        .header-actions { display: flex; gap: 8px; align-items: center; }
+        .lang-btn {
+            background: rgba(255, 255, 255, 0.2); color: var(--on-primary);
+            border: none; padding: 8px 16px; border-radius: 20px;
+            font-family: inherit; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .lang-btn:hover { background: rgba(255, 255, 255, 0.3); }
+
+        /* Dropdown Menu */
+        .dropdown {
+            position: absolute; top: 50px; left: 0;
+            background: var(--surface); color: var(--on-surface);
+            border-radius: 12px; box-shadow: 0 10px 25px var(--shadow);
+            width: 200px; overflow: hidden; max-height: 0; opacity: 0;
+            transition: max-height 0.4s ease, opacity 0.3s ease; z-index: 100;
+        }
+        .dropdown.open { max-height: 300px; opacity: 1; }
+        .dropdown a {
+            display: block; padding: 16px; text-decoration: none; color: inherit; font-weight: 500;
+            border-bottom: 1px solid var(--bg); transition: 0.2s;
+        }
+        .dropdown a:hover { background: var(--bg); padding-left: 20px; color: var(--primary); }
+        .dropdown a:last-child { border-bottom: none; }
+
+        /* Live Clock */
+        .clock-container {
+            text-align: center; margin: 24px auto 0 auto;
+            font-size: 1.1rem; font-weight: 700; color: var(--primary);
+            background: var(--surface); display: inline-block; padding: 10px 28px;
+            border-radius: 30px; box-shadow: 0 4px 10px var(--shadow);
+            left: 50%; transform: translateX(-50%); position: relative;
+            transition: background 0.3s;
+        }
+
+        /* Main Grid Layout */
+        .layout {
+            max-width: 1100px; margin: 24px auto; padding: 0 16px;
+            display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 24px;
+            align-items: start; 
+        }
+
+        .card {
+            background: var(--surface); border-radius: 24px;
+            box-shadow: 0 4px 20px var(--shadow); padding: 24px;
+            transition: background 0.3s;
+        }
+
+        /* Sticky Right Panel */
+        .info-card { position: sticky; top: 100px; }
+
+        .divider { border: 0; height: 1px; background: var(--outline); margin: 24px 0; opacity: 0.5; }
+        .desktop-only { display: block; }
+
+        /* Calendar Styling */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .icon-btn {
+            background: transparent; border: none; color: var(--on-surface);
+            cursor: pointer; padding: 8px; border-radius: 50%; display: flex;
+        }
+        .icon-btn:hover { background: var(--bg); }
+        .month-title { font-size: 1.25rem; font-weight: 600; text-transform: capitalize; }
+
+        .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .weekday { text-align: center; font-weight: 600; font-size: 0.875rem; color: #888; padding-bottom: 8px; }
+        
+        .day-cell {
+            aspect-ratio: 1; border-radius: 12px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; cursor: pointer; font-weight: 500;
+            transition: 0.2s; border: 2px solid transparent;
+        }
+        .day-cell:hover:not(.empty) { transform: translateY(-2px); box-shadow: 0 4px 12px var(--shadow); }
+        .empty { background: transparent; cursor: default; }
+
+        /* Today Highlight */
+        .day-cell.today {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(103, 80, 164, 0.3);
+            transform: scale(1.05); z-index: 2;
+        }
+
+        .day-num { font-size: 1rem; margin-bottom: 4px; }
+        .shift-label { font-size: 0.75rem; font-weight: 700; border-radius: 4px; padding: 2px 6px; }
+
+        .shift-A { background: var(--shift-a-bg); } .shift-A .shift-label { color: var(--shift-a-text); background: var(--shift-a-light); }
+        .shift-B { background: var(--shift-b-bg); } .shift-B .shift-label { color: var(--shift-b-text); background: var(--shift-b-light); }
+        .shift-C { background: var(--shift-c-bg); } .shift-C .shift-label { color: var(--shift-c-text); background: var(--shift-c-light); }
+        .shift-OFF { background: var(--shift-off-bg); } .shift-OFF .shift-label { color: var(--shift-off-text); background: var(--shift-off-light); }
+
+        /* Shift Info Cards */
+        .info-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .info-item { padding: 16px; border-radius: 16px; margin-bottom: 12px; border-left: 6px solid transparent; color: var(--on-surface); }
+        
+        .info-item.a { background: var(--shift-a-bg); border-color: var(--shift-a-text); }
+        .info-item.b { background: var(--shift-b-bg); border-color: var(--shift-b-text); }
+        .info-item.c { background: var(--shift-c-bg); border-color: var(--shift-c-text); }
+        .info-item.off { background: var(--shift-off-bg); border-color: var(--shift-off-text); }
+        
+        .info-head { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+        .info-row { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; margin-bottom: 4px; }
+        .info-row .material-icons-round { font-size: 1.2rem; opacity: 0.8; }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed; bottom: 32px; right: 32px;
+            background-color: var(--primary); color: var(--on-primary);
+            width: 56px; height: 56px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(103, 80, 164, 0.4);
+            cursor: pointer; border: none; transition: 0.2s; z-index: 100;
+        }
+        .fab:hover { transform: scale(1.05); }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 16px; opacity: 0; transition: 0.3s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal {
+            background: var(--surface); border-radius: 28px; padding: 24px; width: 100%; max-width: 400px;
+            box-shadow: 0 10px 30px var(--shadow); transform: scale(0.9); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .modal-overlay.active .modal { transform: scale(1); }
+
+        .modal-header { font-size: 1.5rem; font-weight: 700; margin-bottom: 16px; color: var(--primary); }
+        .modal-body p { margin-bottom: 12px; font-size: 1rem; display: flex; align-items: center; gap: 8px;}
+        .modal-body .material-icons-round { color: var(--primary); font-size: 1.2rem; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.875rem; margin-bottom: 8px; font-weight: 600; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid var(--outline); border-radius: 12px; background: transparent; color: var(--on-surface); font-family: inherit; font-size: 1rem; }
+        .form-control option { background: var(--surface); color: var(--on-surface); }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .btn { padding: 10px 24px; border-radius: 20px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; }
+        .btn-text { background: transparent; color: var(--primary); }
+        .btn-text:hover { background: var(--bg); }
+        .btn-filled { background: var(--primary); color: var(--on-primary); }
+
+        /* Mobile Layout */
+        @media (max-width: 850px) {
+            .layout { grid-template-columns: 1fr; gap: 16px; }
+            .info-card { position: static; }
+            .desktop-only { display: none !important; }
+            .calendar-header { margin-bottom: 16px; }
+            .grid { gap: 4px; }
+            .day-cell { border-radius: 8px; border-width: 1.5px; }
+            .shift-label { font-size: 0.65rem; padding: 2px 4px; }
+            .fab { bottom: 24px; right: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="app-bar">
+        <div class="menu-container">
+            <button class="icon-btn-light" onclick="toggleMenu()" id="menu-btn">
+                <span class="material-icons-round">menu</span>
+            </button>
+            <div class="dropdown" id="dropdown-menu">
+                <a href="https://imsbg.github.io/number-increment/">Number Increment</a>
+                <a href="https://imsbg.github.io/">Home</a>
+                <a href="https://www.instagram.com/sandeepbiswalg">Follow me</a>
+            </div>
+        </div>
+        
+        <div class="app-title" id="app-title">Shift Calendar</div>
+        
+        <div class="header-actions">
+            <button class="icon-btn-light" onclick="toggleTheme()" id="theme-btn">
+                <span class="material-icons-round">dark_mode</span>
+            </button>
+            <button class="lang-btn" onclick="toggleLanguage()" id="lang-btn">ଓଡ଼ିଆ</button>
+        </div>
+    </header>
+
+    <!-- Live Clock -->
+    <div class="clock-container" id="live-clock">--</div>
+
+    <!-- Main Content -->
+    <main class="layout">
+        
+        <!-- Left: Calendar -->
+        <div class="card calendar-card">
+            <div class="calendar-header">
+                <button class="icon-btn" onclick="changeMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
+                <div class="month-title" id="month-title"></div>
+                <button class="icon-btn" onclick="changeMonth(1)"><span class="material-icons-round">chevron_right</span></button>
+            </div>
+            <div class="grid" id="weekdays"></div>
+            <div class="grid" id="calendar-grid"></div>
+        </div>
+
+        <!-- Right: Shift Details Panel -->
+        <div class="card info-card" id="right-panel">
+            <!-- Completely generated by JavaScript to guarantee rendering -->
+        </div>
+
+    </main>
+
+    <!-- Settings Button -->
+    <button class="fab" onclick="openSettings()">
+        <span class="material-icons-round">edit_calendar</span>
+    </button>
+
+    <!-- Calendar Day Popup -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal">
+            <div class="modal-header" id="detail-title"></div>
+            <div class="modal-body" id="detail-body"></div>
+            <div class="modal-actions">
+                <button class="btn btn-filled" onclick="closeModal('detail-modal')" id="detail-close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Popup -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal">
+            <div class="modal-header" id="settings-title">Set Shift Week</div>
+            <div class="modal-body">
+                <p style="font-size: 0.85rem; color: var(--outline); margin-bottom: 16px;">
+                    <span class="material-icons-round" style="font-size: 1rem; vertical-align: middle;">info</span>
+                    Select any date. The shift applies Monday to Saturday automatically.
+                </p>
+                <div class="form-group">
+                    <label id="lbl-date">Select a Date</label>
+                    <input type="date" id="setup-date" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label id="lbl-shift">Select Shift for this Week</label>
+                    <select id="setup-shift" class="form-control">
+                        <option value="A">A Shift</option>
+                        <option value="C">C Shift</option>
+                        <option value="B">B Shift</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="closeModal('settings-modal')" id="settings-cancel">Cancel</button>
+                <button class="btn btn-filled" onclick="saveSettings()" id="settings-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data & Translations Dictionary
+        const LANGS = {
+            en: {
+                title: "Shift Calendar", langBtn: "ଓଡ଼ିଆ",
+                months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+                days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                shiftA: "A Shift", shiftB: "B Shift", shiftC: "C Shift", off: "OFF",
+                time: "Time", bus: "Bus", close: "Close", settingsTitle: "Set Shift Week",
+                lblDate: "Select a Date", lblShift: "Select Shift for this Week", cancel: "Cancel", save: "Save",
+                todayTitle: "Today's Shift", holidayStr: "Today is a Holiday", allShiftsTitle: "All Shift Timings"
+            },
+            or: {
+                title: "ସିଫ୍ଟ କ୍ୟାଲେଣ୍ଡର", langBtn: "English",
+                months: ["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଏପ୍ରିଲ୍", "ମଇ", "ଜୁନ୍", "ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"],
+                days: ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"],
+                shiftA: "ଏ ସିଫ୍ଟ", shiftB: "ବି ସିଫ୍ଟ", shiftC: "ସି ସିଫ୍ଟ", off: "ଛୁଟି",
+                time: "ସମୟ", bus: "ବସ୍", close: "ବନ୍ଦ କରନ୍ତୁ", settingsTitle: "ସିଫ୍ଟ ସପ୍ତାହ ସେଟ୍ କରନ୍ତୁ",
+                lblDate: "ଏକ ତାରିଖ ବାଛନ୍ତୁ", lblShift: "ଏହି ସପ୍ତାହ ପାଇଁ ସିଫ୍ଟ", cancel: "ବାତିଲ୍", save: "ସେଭ୍ କରନ୍ତୁ",
+                todayTitle: "ଆଜିର ସିଫ୍ଟ", holidayStr: "ଆଜି ଛୁଟି ଦିନ", allShiftsTitle: "ସମସ୍ତ ସିଫ୍ଟ ସମୟସୂଚୀ"
+            }
+        };
+
+        const SHIFT_DETAILS = {
+            'A': { name: { en: 'A Shift', or: 'ଏ ସିଫ୍ଟ' }, time: { en: '08:00 AM - 04:00 PM', or: '୦୮:୦୦ ପୂର୍ବାହ୍ନ - ୦୪:୦୦ ଅପରାହ୍ନ' }, bus: { en: '07:10 AM', or: '୦୭:୧୦ ପୂର୍ବାହ୍ନ' } },
+            'B': { name: { en: 'B Shift', or: 'ବି ସିଫ୍ଟ' }, time: { en: '04:00 PM - 12:00 AM', or: '୦୪:୦୦ ଅପରାହ୍ନ - ୧୨:୦୦ ରାତ୍ରି' }, bus: { en: '03:10 PM', or: '୦୩:୧୦ ଅପରାହ୍ନ' } },
+            'C': { name: { en: 'C Shift', or: 'ସି ସିଫ୍ଟ' }, time: { en: '12:00 AM - 08:00 AM', or: '୧୨:୦୦ ରାତ୍ରି - ୦୮:୦୦ ପୂର୍ବାହ୍ନ' }, bus: { en: '11:10 PM', or: '୧୧:୧୦ ରାତ୍ରି' } }
+        };
+
+        const SHIFT_SEQUENCE = ['A', 'C', 'B'];
+
+        // App States
+        let currentLang = 'en';
+        let isDark = localStorage.getItem('shiftTheme') === 'dark';
+        let currentDate = new Date(); // Tracks calendar view month
+        const actualToday = new Date(); // Represents real-world today
+        
+        let settings = JSON.parse(localStorage.getItem('shiftSettings')) || {
+            baseDate: new Date().toISOString().split('T')[0],
+            baseShift: 'A'
+        };
+
+        // Number Translator
+        function toOdiaNum(str) {
+            if (currentLang === 'en') return str;
+            const odiaDigits = ['୦','୧','୨','୩','୪','୫','୬','୭','୮','୯'];
+            return String(str).split('').map(d => /[0-9]/.test(d) ? odiaDigits[parseInt(d)] : d).join('');
+        }
+
+        // Theme Toggle
+        function applyTheme() {
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-btn').innerHTML = `<span class="material-icons-round">${isDark ? 'light_mode' : 'dark_mode'}</span>`;
+        }
+        function toggleTheme() {
+            isDark = !isDark;
+            localStorage.setItem('shiftTheme', isDark ? 'dark' : 'light');
+            applyTheme();
+        }
+
+        // Live Clock
+        function updateClock() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            
+            let hr = now.getHours();
+            const min = String(now.getMinutes()).padStart(2, '0');
+            const sec = String(now.getSeconds()).padStart(2, '0');
+            const ampm = hr >= 12 ? 'PM' : 'AM';
+            hr = hr % 12 || 12;
+            hr = String(hr).padStart(2, '0');
+
+            let timeString = `${dd}-${mm}-${yyyy} &nbsp;|&nbsp; ${hr}:${min}:${sec} ${ampm}`;
+            
+            if(currentLang === 'or') {
+                timeString = toOdiaNum(timeString).replace('AM', 'ପୂର୍ବାହ୍ନ').replace('PM', 'ଅପରାହ୍ନ');
+            }
+            document.getElementById('live-clock').innerHTML = timeString;
+        }
+        setInterval(updateClock, 1000);
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'or' : 'en';
+            renderUI(); 
+            renderCalendar(); 
+            updateClock(); 
+            renderRightPanel();
+        }
+
+        function toggleMenu() { document.getElementById('dropdown-menu').classList.toggle('open'); }
+
+        // Render Static General Texts
+        function renderUI() {
+            const t = LANGS[currentLang];
+            document.getElementById('app-title').innerText = t.title;
+            document.getElementById('lang-btn').innerText = t.langBtn;
+            document.getElementById('detail-close').innerText = t.close;
+            document.getElementById('settings-title').innerText = t.settingsTitle;
+            document.getElementById('lbl-date').innerText = t.lblDate;
+            document.getElementById('lbl-shift').innerText = t.lblShift;
+            document.getElementById('settings-cancel').innerText = t.cancel;
+            document.getElementById('settings-save').innerText = t.save;
+
+            const weekdaysGrid = document.getElementById('weekdays');
+            weekdaysGrid.innerHTML = '';
+            t.days.forEach(day => {
+                const div = document.createElement('div');
+                div.className = 'weekday'; div.innerText = day;
+                weekdaysGrid.appendChild(div);
+            });
+        }
+
+        // Core Calculation
+        function getMonday(d) {
+            const date = new Date(d);
+            date.setHours(0,0,0,0);
+            const day = date.getDay();
+            const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(date.setDate(diff));
+        }
+
+        function getShiftForDate(dateObj) {
+            try {
+                if (dateObj.getDay() === 0) return 'OFF'; 
+                
+                const targetMonday = getMonday(dateObj);
+                let baseMonday = getMonday(settings.baseDate);
+                
+                // Safety check for corrupt dates
+                if(isNaN(baseMonday.getTime())) { 
+                    baseMonday = getMonday(new Date()); 
+                    settings.baseShift = 'A';
+                }
+
+                const diffTime = targetMonday.getTime() - baseMonday.getTime();
+                const diffWeeks = Math.floor(Math.round(diffTime / (1000 * 60 * 60 * 24)) / 7);
+
+                const baseIndex = SHIFT_SEQUENCE.indexOf(settings.baseShift) !== -1 ? SHIFT_SEQUENCE.indexOf(settings.baseShift) : 0;
+                let currentIndex = (baseIndex + diffWeeks) % 3;
+                if (currentIndex < 0) currentIndex += 3;
+                
+                return SHIFT_SEQUENCE[currentIndex];
+            } catch(e) {
+                return 'A'; // Ultimate fallback
+            }
+        }
+
+        // Left Pane: Calendar
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const t = LANGS[currentLang];
+
+            document.getElementById('month-title').innerText = `${t.months[month]} ${toOdiaNum(year)}`;
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            // Blanks
+            for (let i = 0; i < firstDay; i++) {
+                const div = document.createElement('div');
+                div.className = 'day-cell empty'; grid.appendChild(div);
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const cellDate = new Date(year, month, day);
+                const shiftCode = getShiftForDate(cellDate);
+                const shiftLabel = shiftCode === 'OFF' ? t.off : shiftCode;
+
+                const div = document.createElement('div');
+                div.className = `day-cell shift-${shiftCode}`;
+                
+                // Highlight real today
+                if (day === actualToday.getDate() && month === actualToday.getMonth() && year === actualToday.getFullYear()) {
+                    div.classList.add('today');
+                }
+
+                div.innerHTML = `<div class="day-num">${toOdiaNum(day)}</div><div class="shift-label">${shiftLabel}</div>`;
+                div.onclick = () => showShiftDetails(cellDate, shiftCode);
+                grid.appendChild(div);
+            }
+        }
+
+        // Right Pane: Dynamic Render (Failsafe)
+        function renderRightPanel() {
+            const t = LANGS[currentLang];
+            const todayCode = getShiftForDate(actualToday);
+            
+            // 1. Today's Shift HTML
+            let panelHTML = `
+                <div class="info-title">
+                    <span class="material-icons-round">today</span> <span>${t.todayTitle}</span>
+                </div>
+            `;
+            
+            if (todayCode === 'OFF') {
+                panelHTML += `
+                    <div class="info-item off" style="text-align:center; padding: 24px; border-width: 0;">
+                        <span class="material-icons-round" style="font-size: 3rem; color: var(--shift-off-text); margin-bottom: 8px;">celebration</span>
+                        <div class="info-head" style="color: var(--shift-off-text); font-size: 1.3rem;">${t.holidayStr}</div>
+                    </div>`;
+            } else {
+                const shift = SHIFT_DETAILS[todayCode];
+                panelHTML += `
+                    <div class="info-item ${todayCode.toLowerCase()}">
+                        <div class="info-head" style="font-size: 1.4rem; color: var(--shift-${todayCode.toLowerCase()}-text);">${shift.name[currentLang]}</div>
+                        <div class="info-row"><span class="material-icons-round">schedule</span> <span style="font-size: 1.1rem">${shift.time[currentLang]}</span></div>
+                        <div class="info-row" style="margin-top: 12px;"><span class="material-icons-round">directions_bus</span> <span style="font-weight: bold;">${t.bus}: ${shift.bus[currentLang]}</span></div>
+                    </div>`;
+            }
+
+            // 2. All Shifts HTML (Desktop Only Wrapper)
+            panelHTML += `
+                <div class="desktop-only">
+                    <hr class="divider" />
+                    <div class="info-title">
+                        <span class="material-icons-round">list</span> <span>${t.allShiftsTitle}</span>
+                    </div>
+            `;
+
+            ['A', 'B', 'C'].forEach(code => {
+                const shift = SHIFT_DETAILS[code];
+                panelHTML += `
+                    <div class="info-item ${code.toLowerCase()}">
+                        <div class="info-head" style="color: var(--shift-${code.toLowerCase()}-text);">${shift.name[currentLang]}</div>
+                        <div class="info-row"><span class="material-icons-round">schedule</span> <span>${shift.time[currentLang]}</span></div>
+                        <div class="info-row"><span class="material-icons-round">directions_bus</span> <span style="font-weight: 500;">${t.bus}: ${shift.bus[currentLang]}</span></div>
+                    </div>
+                `;
+            });
+            
+            panelHTML += `</div>`; // Close desktop-only
+
+            // Inject everything into right panel
+            document.getElementById('right-panel').innerHTML = panelHTML;
+        }
+
+        function changeMonth(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        // Modal Popups
+        function showShiftDetails(dateObj, shiftCode) {
+            const t = LANGS[currentLang];
+            const formattedDate = `${toOdiaNum(dateObj.getDate())} ${t.months[dateObj.getMonth()]} ${toOdiaNum(dateObj.getFullYear())}`;
+            document.getElementById('detail-title').innerText = formattedDate;
+            
+            if (shiftCode === 'OFF') {
+                document.getElementById('detail-body').innerHTML = `
+                    <p style="color:var(--shift-off-text); font-weight:bold;">
+                        <span class="material-icons-round">celebration</span> ${t.holidayStr}
+                    </p>`;
+            } else {
+                const shift = SHIFT_DETAILS[shiftCode];
+                document.getElementById('detail-body').innerHTML = `
+                    <p><span class="material-icons-round">work</span> <strong>${shift.name[currentLang]}</strong></p>
+                    <p><span class="material-icons-round">schedule</span> ${t.time}: ${shift.time[currentLang]}</p>
+                    <p><span class="material-icons-round">directions_bus</span> ${t.bus}: ${shift.bus[currentLang]}</p>
+                `;
+            }
+            document.getElementById('detail-modal').classList.add('active');
+        }
+
+        function openSettings() {
+            document.getElementById('setup-date').value = settings.baseDate;
+            document.getElementById('setup-shift').value = settings.baseShift;
+            document.getElementById('settings-modal').classList.add('active');
+        }
+
+        function saveSettings() {
+            settings.baseDate = document.getElementById('setup-date').value || settings.baseDate;
+            settings.baseShift = document.getElementById('setup-shift').value;
+            localStorage.setItem('shiftSettings', JSON.stringify(settings));
+            closeModal('settings-modal');
+            renderCalendar();
+            renderRightPanel();
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) event.target.classList.remove('active');
+            
+            const menu = document.getElementById('dropdown-menu');
+            const menuBtn = document.getElementById('menu-btn');
+            if (!menu.contains(event.target) && !menuBtn.contains(event.target)) {
+                menu.classList.remove('open');
+            }
+        }
+
+        // System Boot
+        applyTheme();
+        updateClock(); 
+        renderUI(); 
+        renderCalendar();
+        renderRightPanel();
+
+    </script>
+</body>
+</html>
